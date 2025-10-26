@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Birthday Caption Generator</title>
+  <style>
+    :root{
+      --bg1:#ff9a9e;
+      --bg2:#fad0c4;
+      --card:#fff;
+      --muted:#6b6b6b;
+      --accent:#ff6f91;
+      --glass: rgba(255,255,255,0.6);
+    }
+    *{box-sizing:border-box;font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial}
+    html,body{height:100%;margin:0}
+    body{
+      background: linear-gradient(135deg,var(--bg1),var(--bg2));
+      display:flex;align-items:center;justify-content:center;padding:32px;
+    }
+    .wrap{width:100%;max-width:940px;background:linear-gradient(180deg, rgba(255,255,255,0.18), rgba(255,255,255,0.06));backdrop-filter: blur(6px);border-radius:20px;padding:28px;box-shadow:0 10px 30px rgba(0,0,0,0.12);border:1px solid rgba(255,255,255,0.2)}
+    header{display:flex;gap:16px;align-items:center}
+    .logo{width:64px;height:64px;border-radius:14px;background:linear-gradient(90deg,#fff5f7,#fff0f3);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(0,0,0,0.08)}
+    .logo h1{margin:0;font-size:22px;color:var(--accent);}
+    .title{flex:1}
+    .title h2{margin:0;font-size:20px}
+    .title p{margin:4px 0 0;color:var(--muted);font-size:14px}
+
+    .controls{display:flex;gap:12px;margin-top:18px;flex-wrap:wrap}
+    select,input[type=checkbox],button{padding:10px 14px;border-radius:12px;border:1px solid rgba(0,0,0,0.06);font-size:14px}
+    .card{background:var(--card);border-radius:16px;padding:18px;margin-top:18px;box-shadow:0 8px 24px rgba(0,0,0,0.08)}
+
+    .caption-area{min-height:120px;display:flex;align-items:center;justify-content:center;padding:12px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.9), rgba(255,255,255,0.98));font-size:18px}
+    .meta{display:flex;gap:8px;align-items:center;margin-top:12px}
+    .btns{display:flex;gap:8px;margin-left:auto}
+    .btn{background:var(--accent);color:white;border:none;padding:10px 14px;border-radius:10px;cursor:pointer}
+    .btn.secondary{background:transparent;color:var(--accent);border:1px solid rgba(0,0,0,0.06)}
+    .small{font-size:13px;padding:8px 10px}
+
+    .footer{display:flex;justify-content:space-between;align-items:center;margin-top:14px;color:var(--muted);font-size:13px}
+
+    /* responsive */
+    @media (max-width:640px){
+      .controls{flex-direction:column}
+      .meta{flex-direction:column;align-items:flex-start}
+      .btns{margin-left:0}
+    }
+
+    /* little confetti canvas styles */
+    #confetti-canvas{position:fixed;left:0;top:0;pointer-events:none;width:100%;height:100%;z-index:9999}
+
+    /* badge */
+    .badge{background:linear-gradient(90deg,#ffe7ef,#fff0f7);color:var(--accent);padding:8px 10px;border-radius:999px;font-weight:600}
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+  <div class="wrap">
+    <header>
+      <div class="logo">
+        <h1>🎉</h1>
+      </div>
+      <div class="title">
+        <h2>Birthday Caption Generator</h2>
+        <p>Instant cute, funny, emotional captions — Roman Urdu & English. Full responsive.</p>
+      </div>
+      <div class="badge">Made for Ghosia</div>
+    </header>
+
+    <div class="controls">
+      <div style="flex:1;min-width:200px">
+        <label for="type">Caption type</label>
+        <select id="type" aria-label="Caption type">
+          <option value="bestie">Bestie</option>
+          <option value="funny">Funny</option>
+          <option value="emotional">Emotional</option>
+          <option value="romantic">Romantic</option>
+          <option value="shayari">Urdu Shayari</option>
+        </select>
+      </div>
+
+      <div style="min-width:150px">
+        <label for="lang">Language</label>
+        <select id="lang" aria-label="Language">
+          <option value="roman">Roman Urdu</option>
+          <option value="english">English</option>
+          <option value="mix">Mix (Roman + English)</option>
+        </select>
+      </div>
+
+      <div style="min-width:180px;align-self:center">
+        <label style="opacity:0">space</label>
+        <div style="display:flex;gap:8px">
+          <button id="generate" class="btn">Generate Caption</button>
+          <button id="randomize" class="btn secondary small">Surprise Me</button>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="card">
+      <div id="caption" class="caption-area">Click <strong>Generate Caption</strong> to get a lovely birthday line ✨</div>
+      <div class="meta">
+        <div style="color:var(--muted);font-size:13px">Tip: Use Copy button to paste anywhere.</div>
+        <div class="btns">
+          <button id="copyBtn" class="btn secondary small">Copy</button>
+          <button id="tweetBtn" class="btn secondary small">Share</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <div>Made with ❤️ — Choose your mood and press Generate.</div>
+      <div>Want more categories? Ask me!</div>
+    </div>
+  </div>
+
+  <script>
+    // Caption data
+    const captions = {
+      bestie: {
+        roman: [
+          "Janamdin mubarak bestie! Teri dosti meri taqat hai — tere saath guzare har lamhe ne mujhe woh muskurahat di hai jo shayad main kabhi bhool na paun. 🎂💖",
+          "Har saal tu khush rahe — tu meri forever bestie hai. Aaj teri khushi ke naam, hum saari duniya se zyada tera celebration karenge. ✨",
+          "Teri muskurahat mera sab kuch hai, janamdin mubarak! Dua hai ke zindagi tere liye hamesha roshan rahe aur tere sapne hamesha poore hon.",
+          "Aaj ka din sirf tere liye hai — party tight, dosti forever! Tumhari har khushi mere liye sabse bari jeet hai. 🥳",
+          "Bestie tu shine kar, main hamesha tere saath hoon. Tere saath guzaare hue pal mere liye anmol hain — happy birthday mere yaar. 💫",
+          "Zindagi ke safar mein tu mera hamsafar hai — janamdin par dua hai ke har subah tere liye nayi umeedein layi, aur har raat sukoon. 🎈",
+          "Tumhari hasi mere liye sabse pyari awaz hai, aaj ke din tumhara har armaan pura ho — janamdin mubarak!",
+          "Dosti waise hi barkarar rahe jaise aaj; har saal tera chehra aur bhi khil uthe — khushiyan hamesha tere kadam chumey. 🎉",
+          "Humne milkar itne moments banaye — aaj ek aur yaadgar din aur banate hain. Janamdin mubarak meri jaan!",
+          "Teri har khushi meri duaon mein hai; aaj ke din tere liye sirf pyar, cake aur masti ho."
+        ],
+        english: [
+          "Happy birthday bestie — your friendship is my strength. Today I celebrate you and every beautiful memory we've made together.",
+          "May this year bring you closer to everything your heart truly desires. Happy birthday to my forever friend.",
+          "Your smile lights up my life; on your birthday I wish you endless reasons to smile and a heart full of peace.",
+          "To many more adventures, late-night talks, and inside jokes. Happiest of birthdays to you — let’s make it unforgettable!",
+          "Wishing you every happiness today and always — you deserve the world and more.",
+          "Friendship like yours is rare — thank you for being my rock. May your birthday be as wonderful as you are.",
+          "Another year of memories with you is the best gift. Celebrate loud, laugh hard, and know I’m always here.",
+          "On your special day, I hope you feel loved, seen, and celebrated — because you truly are.",
+          "You make ordinary days extraordinary — here’s to you and a year full of magic and surprises.",
+          "Happy birthday to my confidante, partner-in-crime, and forever friend. Love you to the moon and back."
+        ]
+      },
+      funny: {
+        roman: [
+          "Cake khao, calories count kal se — janamdin mubarak! Aaj tum strictly cake ke liye responsible ho. 🍰😜",
+          "Aaj sirf ek rule: cake pehle, dieting baad mein! Life short hai, cake bada khaya karo — enjoy every bite.",
+          "Ek aur saal badh gaya — ab smartness bhi update karo! Software update jaisa — bugs fix ho jayenge. 🤖",
+          "Birthday ka meaning: free cake + drama. Enjoy aur selfie lena na bhoolna, filter optional.",
+          "Tu ab bhi jawan lagti hai — filter se nahi, asli magic se! Par wafer ka tukda cake pe zyada lagao. ✨",
+          "Congratulations — you leveled up! New missions: blow candles, make wishes, avoid responsibilities for a day.",
+          "Aaj ka plan: nasiib azmana (try your luck) with unlimited sweets and zero guilt. Happy cheating day!",
+          "Age is just a number; in your case it's a really hilarious one. Keep shining and stay silly.",
+          "Reminder: Age is like underwear — change it when necessary. Have a hilarious birthday!",
+          "Wish: May your batteries last longer than your phone this year. Party on! 🎉"
+        ],
+        english: [
+          "Age is merely the number of years the world has been enjoying you — keep being awesome. Happy Birthday!",
+          "You're not old — you're a classic. Vintage and priceless. Celebrate like it's trending. 🎉",
+          "Keep calm and pretend it's not your birthday — then sneak out for cake later. 😅",
+          "Another year wiser? We'll check tomorrow. Tonight we party like it's your first birthday! 😉",
+          "Calories don't count today — science approved it for birthdays. Indulge and enjoy every slice.",
+          "Happy Birthday! May your day be full of awkward family photos and unexpected gifts you’ll keep forever.",
+          "You're like a fine meme — timeless and getting better with every share. Have a laugh-filled birthday.",
+          "Congratulations on surviving another year of nonsense. Here's to more chaos and cake.",
+          "May your day be filled with laughter, silly hats, and more frosting than you can handle.",
+          "Birthday checklist: cake? yes. candles? yes. dignity? maybe later."
+        ]
+      },
+      emotional: {
+        roman: [
+          "Teri khushi meri dua hai — janamdin mubarak ho. Har qadam par teri hifazat aur khushi ki dua karta hoon. ❤️",
+          "Har pal tera saath chahta hoon — tumhein zindagi bhar pyar mile. Aaj ke din har dua teri qubooliyat ke liye ho. 💫",
+          "Aaj ke din har dua qubool ho, yahi khwahish hai meri — tu husn e zindagi hai aur teri khushi sab se anmol.",
+          "Teri khushi meri zindagi ko roshan karti hai — happy birthday. Dua hai ke zindagi tere liye hamesha meethi ho.",
+          "Zindagi ke har mod par main tere saath hoon — mubarak ho. Aaj teri khushi mere dil ka sukoon hai.",
+          "Jis tarah se tu muskurata hai, ussi tarah meri duniya roshan hoti hai — har khushi tere kadam chumey. 🎈",
+          "Aaj tere liye sirf pyaar aur sukoon ki dua karta hoon, waqt tere saath ho aur mushkilein door rahein.",
+          "Tumhari khushi se hi meri behtari hai — har saal tumhein wohi mohabbat mile jo tum deserve karti ho.",
+          "Tere liye chhoti si dua: har naya saal tujhe zyada himmat aur khushi de. Janamdin mubarak!",
+          "Aaj ke din tumhare sapne ek ek karke haqeeqat mein badlen — meri taraf se bohot saari dher saari duaen."
+        ],
+        english: [
+          "May your heart be filled with peace and joy today and always. On your birthday, I wish you gentle days and bright tomorrows.",
+          "On your special day, I hope you feel the depth of love that surrounds you — today and every day.",
+          "You are a blessing to everyone who knows you. May this year bring healing, strength, and beautiful surprises.",
+          "May this year bring you closer to your dreams and fill your life with quiet contentment and bold joy.",
+          "Wishing you serenity, love, and gentle surprises — may every new day be kinder than the last.",
+          "Your presence calms storms and brings light — may your birthday be as tender and luminous as you are.",
+          "Today I celebrate the beautiful person you are; may you receive back every kindness you give.",
+          "May each step you take lead to unexpected blessings and small daily wonders. Happy Birthday.",
+          "Here’s to a year of growth, healing, and fulfilled wishes — you deserve all the good things.",
+          "Sending you warmth, hugs, and the hope that this year brings deep joy and lasting memories."
+        ]
+      },
+      romantic: {
+        roman: [
+          "Janamdin mubarak meri jaan — tu meri duniya hai. Har saans mein teri yaad hai aur aaj main sirf tere liye dua karta hoon. ❤️",
+          "Har saal tujhe zyada pyar karunga — aaj aur hamesha. Tumhari muskurahat hi meri zindagi ka raaz hai. 💕",
+          "Tere bina meri zindagi adhoori hai — happy birthday my love. Aaj har khushi tere kadam chumey aur hum sada khush rahein.",
+          "Aaj teri muskurahat se mera dil bha gaya — celebrate karte hain! Tumhare saath har lamha ek nayi duniya hoti hai.",
+          "Tu jahaan bhi ho, meri dua hamesha tere saath hai. Tumhari khushi meri pehli pasand hai۔",
+          "Iss janamdin par main wada karta hoon — har mushkil mein tera saath doonga aur tere sapnon ko apna samjhoonga.",
+          "Tere honthon ki hansi meri taaqat hai; aaj aur har roz main teri khushi ka rakhwala rahunga."
+        ],
+        english: [
+          "Happy birthday, my love — you are my favorite everything. Today I celebrate you and the way you make my world brighter.",
+          "To the one who fills my life with light — happy birthday. May our days together keep growing sweeter.",
+          "Every day with you is a gift. Celebrating you today and always — I love you more than words can say.",
+          "You + me + cake = perfect birthday. Thank you for being my partner in laughter and in life. ❤️",
+          "Growing older with you is my favorite adventure — here’s to many more chapters and cozy mornings together.",
+          "On your birthday I promise to love you a little more, listen a little closer, and make your dreams mine as well.",
+          "May our love keep deepening and our memories keep multiplying. Happy Birthday, my heart."
+        ]
+      },
+      shayari: {
+        roman: [
+          "Tere chehre ki muskuraahat meri pehchan hai, janamdin mubarak mere yaar — teri khushi hi meri shayari hai.",
+          "Aankhon mein tera sapna, dhadkanon mein tera naam — janamdin mubarak. Khuda karay har khushi kabool ho.",
+          "Khuda se dua hai yahi, har dua mein tera naam ho; janamdin mubarak ho dost — teri zindagi hamesha gulzaar rahe.",
+          "Zindagi ke safar mein tera saath ho, har khushi tere kadam chumey — mubarak ho. Tere liye chand taaron ka jora bheja hai.",
+          "Aaj ka sitara tujhpe hi jagmagae, khushiyan barse har taraf se — teri muskurahat meri nazm ka asar hai."
+        ],
+        english: [
+          "Like a verse that soothes the soul — may your day be beautiful and your year poetic.",
+          "May poetry and joy meet on your birthday and stay forever — let every line of your life read like a beloved poem.",
+          "Your laughter is a line of the sweetest poetry. Happy Birthday — may your days be lyrical and bright.",
+          "A day of verses and warm wishes — that’s what I wish for you; may every stanza of your life be full of light.",
+          "Let every line of your life read like a beloved poem — celebrations, love, and gentle memories."
+        ]
+      }
+    };
+
+    // utilities
+    const typeEl = document.getElementById('type');
+    const langEl = document.getElementById('lang');
+    const captionEl = document.getElementById('caption');
+    const generateBtn = document.getElementById('generate');
+    const randomizeBtn = document.getElementById('randomize');
+    const copyBtn = document.getElementById('copyBtn');
+    const tweetBtn = document.getElementById('tweetBtn');
+
+    function getCaption(){
+      const t = typeEl.value;
+      const l = langEl.value;
+      const bucket = captions[t] || captions.bestie;
+      // pick arrays depending on language
+      if(l === 'roman'){
+        return pickRandom(bucket.roman);
+      } else if(l === 'english'){
+        return pickRandom(bucket.english);
+      } else { // mix
+        // pick one from roman and one from english and join
+        const a = pickRandom(bucket.roman);
+        const b = pickRandom(bucket.english);
+        // mix nicely
+        return `${a} — ${b}`;
+      }
+    }
+
+    function pickRandom(arr){
+      return arr[Math.floor(Math.random()*arr.length)];
+    }
+
+    function showCaption(text){
+      captionEl.textContent = text;
+      burstConfetti();
+    }
+
+    generateBtn.addEventListener('click', ()=>{
+      const t = getCaption();
+      showCaption(t);
+    });
+
+    randomizeBtn.addEventListener('click', ()=>{
+      // randomize type and lang
+      const types = Object.keys(captions);
+      typeEl.value = types[Math.floor(Math.random()*types.length)];
+      const langs = ['roman','english','mix'];
+      langEl.value = langs[Math.floor(Math.random()*langs.length)];
+      const t = getCaption();
+      showCaption(t);
+    });
+
+    copyBtn.addEventListener('click', async ()=>{
+      try{
+        await navigator.clipboard.writeText(captionEl.textContent);
+        copyBtn.textContent = 'Copied!';
+        setTimeout(()=> copyBtn.textContent = 'Copy',1200);
+      }catch(e){
+        alert('Copy failed — your browser may not allow clipboard access.');
+      }
+    });
+
+    tweetBtn.addEventListener('click', ()=>{
+      const text = encodeURIComponent(captionEl.textContent + ' #HappyBirthday');
+      const url = `https://twitter.com/intent/tweet?text=${text}`;
+      window.open(url,'_blank');
+    });
+
+    // small confetti implementation
+    function burstConfetti(){
+      const canvas = document.getElementById('confetti-canvas');
+      const ctx = canvas.getContext('2d');
+      resizeCanvas();
+      let particles = [];
+      const colors = ['#ff6f91','#ffd166','#6bf178','#7ec8ff','#b388ff'];
+      for(let i=0;i<80;i++){
+        particles.push({
+          x: Math.random()*canvas.width,
+          y: Math.random()*canvas.height*0.2,
+          vx: (Math.random()-0.5)*6,
+          vy: Math.random()*6+2,
+          size: Math.random()*6+4,
+          color: colors[Math.floor(Math.random()*colors.length)],
+          rot: Math.random()*360
+        });
+      }
+      let t = 0;
+      const id = setInterval(()=>{
+        t+=1;
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+        particles.forEach(p=>{
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.12;
+          p.rot += p.vx*2;
+          ctx.save();
+          ctx.translate(p.x,p.y);
+          ctx.rotate(p.rot*Math.PI/180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size/2,-p.size/2,p.size,p.size*0.6);
+          ctx.restore();
+        });
+        particles = particles.filter(p=>p.y < canvas.height + 30);
+        if(particles.length===0 || t>120){
+          ctx.clearRect(0,0,canvas.width,canvas.height);
+          clearInterval(id);
+        }
+      },16);
+    }
+
+    function resizeCanvas(){
+      const canvas = document.getElementById('confetti-canvas');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    // keyboard: space to generate
+    window.addEventListener('keydown', (e)=>{
+      if(e.code === 'Space'){
+        e.preventDefault();
+        generateBtn.click();
+      }
+    });
+
+    // initial warm caption
+    showCaption('Click "Generate Caption" to get a lovely birthday line ✨');
+  </script>
+</body>
+</html>
